@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlipCheck Gut Score</title>
+<style>
+:root {
+  --bg: #f6f4f1;
+  --surface: #ffffff;
+  --border: #e3ddd7;
+  --text: #1f1b16;
+  --text2: #6f6860;
+  --text3: #9b948c;
+  --primary: #2c5f2e;
+  --primary-dark: #204724;
+  --buy-bg: #d4edda;
+  --buy-text: #155724;
+  --buy-border: #a8d5b5;
+  --maybe-bg: #fff3cd;
+  --maybe-text: #856404;
+  --maybe-border: #ffd96a;
+  --leave-bg: #f8d7da;
+  --leave-text: #842029;
+  --leave-border: #f1aeb5;
+  --danger: #dc2626;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--primary);
+  color: #fff;
+  border-bottom: 1px solid rgba(255,255,255,0.15);
+}
+
+.header-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.title { font-size: 18px; font-weight: 700; }
+.subtitle { font-size: 13px; line-height: 1.35; opacity: 0.88; }
+.badge {
+  font-size: 12px;
+  border: 1px solid rgba(255,255,255,0.3);
+  border-radius: 99px;
+  padding: 4px 10px;
+  white-space: nowrap;
+}
+
+.desktop-nav { display: none; background: var(--surface); border-bottom: 1px solid var(--border); }
+.desktop-nav-inner { max-width: 1100px; margin: 0 auto; display: flex; }
+
+.tab-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text2);
+  cursor: pointer;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.tab-btn.active { color: var(--primary); border-bottom: 2px solid var(--primary); }
+
+.main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 16px 16px 88px;
+}
+
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+.panel-title {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 700;
+  color: var(--text2);
+  margin-bottom: 12px;
+}
+
+.row { margin-bottom: 12px; }
+label {
+  display: block;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--text2);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+input, select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+input:focus, select:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.grid-2 { display: grid; gap: 10px; }
+
+.criterion {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+.criterion-name { font-size: 21px; font-weight: 700; line-height: 1.25; margin-bottom: 4px; }
+.criterion-hint { color: var(--text2); font-size: 14px; line-height: 1.4; margin-bottom: 10px; }
+
+.score-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
+
+.score-btn {
+  min-height: 52px;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+  padding: 10px 12px;
+  text-align: left;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.score-btn.selected { border-color: var(--primary); background: #eef6ee; }
+.score-num { font-size: 18px; font-weight: 700; color: var(--primary); text-align: center; line-height: 1; }
+.score-label { font-size: 14px; line-height: 1.35; color: var(--text2); white-space: normal; overflow-wrap: anywhere; }
+
+.verdict-card {
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 14px;
+}
+
+.verdict-card.buy { background: var(--buy-bg); border-color: var(--buy-border); }
+.verdict-card.maybe { background: var(--maybe-bg); border-color: var(--maybe-border); }
+.verdict-card.leave { background: var(--leave-bg); border-color: var(--leave-border); }
+
+.score-progress { display: flex; gap: 4px; margin-bottom: 10px; }
+.score-dot { height: 4px; flex: 1; background: var(--border); border-radius: 2px; }
+.score-dot.filled { background: var(--primary); }
+
+.verdict-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.verdict-score { font-size: 36px; font-weight: 800; }
+.verdict-score span { font-size: 18px; color: var(--text2); font-weight: 500; }
+
+.verdict-badge {
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 6px 10px;
+  background: var(--text2);
+  color: #fff;
+}
+
+.verdict-badge.buy { background: var(--buy-text); }
+.verdict-badge.maybe { background: var(--maybe-text); }
+.verdict-badge.leave { background: var(--leave-text); }
+.verdict-text { font-size: 15px; line-height: 1.45; margin-bottom: 10px; }
+.pending-msg { color: var(--text3); }
+.next-title { font-size: 13px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 4px; }
+
+.btn-row { display: flex; gap: 8px; margin-top: 12px; }
+.btn {
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  font-weight: 600;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+.btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+.btn-secondary { background: #fff; color: var(--text); }
+.btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+.btn-small { min-height: 40px; font-size: 13px; padding: 0 12px; }
+
+.edit-banner {
+  display: none;
+  margin-bottom: 10px;
+  padding: 10px;
+  border: 1px solid var(--maybe-border);
+  border-radius: 10px;
+  background: var(--maybe-bg);
+  color: var(--maybe-text);
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.edit-banner.visible { display: flex; }
+
+.history-list { display: grid; gap: 10px; }
+.history-item {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 12px;
+}
+
+.history-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.history-name { font-weight: 700; }
+.history-score { font-size: 14px; color: var(--text2); margin-bottom: 10px; }
+.history-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.empty {
+  color: var(--text3);
+  text-align: center;
+  padding: 28px 8px;
+}
+
+.data-actions { display: grid; gap: 10px; }
+.hidden-input { display: none; }
+
+.note {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fbfaf8;
+  padding: 10px;
+}
+
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+
+.bottom-nav .tab-btn {
+  flex: 1;
+  min-height: 50px;
+  border-bottom: 2px solid transparent;
+}
+
+.bottom-nav .tab-btn.active { border-bottom-color: var(--primary); }
+
+.toast {
+  position: fixed;
+  bottom: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--text);
+  color: #fff;
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.toast.visible { opacity: 1; }
+
+@media (min-width: 700px) {
+  .main { padding: 20px 20px 28px; }
+  .grid-2 { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 560px) {
+  .score-options { grid-template-columns: 1fr; }
+}
+
+@media (min-width: 960px) {
+  .desktop-nav { display: block; }
+  .bottom-nav { display: none; }
+  .main { padding: 24px 24px 32px; }
+  .scorecard-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 16px;
+    align-items: start;
+  }
+  .scorecard-right { position: sticky; top: 112px; }
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <div>
+      <div class="title">FlipCheck Gut Score</div>
+      <div class="subtitle">Simple buy / maybe / leave scorecard</div>
+    </div>
+    <div id="headerBadge" class="badge">0 saved</div>
+  </div>
+</header>
+
+<nav class="desktop-nav">
+  <div class="desktop-nav-inner">
+    <button class="tab-btn active" data-tab="scorecard" onclick="switchTab('scorecard')">Scorecard</button>
+    <button class="tab-btn" data-tab="history" onclick="switchTab('history')">History</button>
+  </div>
+</nav>
+
+<main class="main">
+  <section class="tab-content active" id="tab-scorecard">
+    <div id="editBanner" class="edit-banner">
+      <span>Editing saved check</span>
+      <button class="btn btn-small btn-secondary" onclick="resetScorecard()">Cancel</button>
+    </div>
+    <div class="scorecard-layout">
+      <div class="scorecard-left">
+        <div class="panel">
+          <div class="row">
+            <label for="itemName">Item Name</label>
+            <input id="itemName" type="text" placeholder="e.g. Levi's 501 jeans" oninput="saveDraft()">
+          </div>
+          <div class="grid-2">
+            <div class="row">
+              <label for="categorySelect">Category</label>
+              <select id="categorySelect" onchange="saveDraft()">
+                <option value="">Uncategorized</option>
+                <option>Vintage Clothing &amp; Denim</option>
+                <option>Vintage Kitchenware</option>
+                <option>Books</option>
+                <option>Video Games &amp; Consoles</option>
+                <option>Shoes &amp; Sneakers</option>
+                <option>Vintage Electronics</option>
+                <option>Lego</option>
+                <option>Jewelry &amp; Watches</option>
+                <option>Stuffed Animals &amp; Plush</option>
+                <option>Toys &amp; Dolls</option>
+              </select>
+            </div>
+            <div class="row">
+              <label for="buyPrice">Buy Price</label>
+              <input id="buyPrice" type="text" placeholder="e.g. $4.99" oninput="saveDraft()">
+            </div>
+          </div>
+          <div class="row">
+            <label for="storeLocation">Store / Location</label>
+            <input id="storeLocation" type="text" placeholder="e.g. Goodwill Main St" oninput="saveDraft()">
+          </div>
+          <div class="row">
+            <label for="notes">Notes</label>
+            <input id="notes" type="text" placeholder="Optional details" oninput="saveDraft()">
+          </div>
+        </div>
+        <div id="criteriaContainer"></div>
+      </div>
+
+      <aside class="scorecard-right">
+        <div id="verdictCard" class="verdict-card">
+          <div class="score-progress">
+            <div class="score-dot" id="dot0"></div>
+            <div class="score-dot" id="dot1"></div>
+            <div class="score-dot" id="dot2"></div>
+            <div class="score-dot" id="dot3"></div>
+            <div class="score-dot" id="dot4"></div>
+          </div>
+          <div class="verdict-row">
+            <div id="verdictScore" class="verdict-score">—<span>/20</span></div>
+            <div id="verdictBadge" class="verdict-badge">Scoring...</div>
+          </div>
+          <p id="verdictExplanation" class="verdict-text">
+            <span class="pending-msg">Score all 5 criteria to get your verdict.</span>
+          </p>
+          <div id="verdictNextWrap" style="display:none">
+            <div class="next-title">Next step</div>
+            <div id="verdictNext"></div>
+          </div>
+          <div class="btn-row">
+            <button id="saveBtn" class="btn btn-primary" onclick="saveCheck()" disabled>Save Check</button>
+            <button class="btn btn-secondary" onclick="resetScorecard()">Reset</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="tab-content" id="tab-history">
+    <div id="historyList" class="history-list"></div>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button class="tab-btn active" data-tab="scorecard" onclick="switchTab('scorecard')">Scorecard</button>
+  <button class="tab-btn" data-tab="history" onclick="switchTab('history')">History</button>
+</nav>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const KEYS = {
+  checks: "flipcheckGutScore.v1.checks",
+  draft: "flipcheckGutScore.v1.draft"
+};
+
+const CRITERIA = [
+  {
+    key: "brand", name: "Brand Recognition",
+    hint: "How well-known is this brand in the resale market?",
+    options: [
+      { val: 1, label: "Never heard of it" },
+      { val: 2, label: "Generic but decent" },
+      { val: 3, label: "Recognized mid-range" },
+      { val: 4, label: "Known brand with resale demand" }
+    ]
+  },
+  {
+    key: "condition", name: "Condition",
+    hint: "What shape is the item in right now?",
+    options: [
+      { val: 1, label: "Visible damage or heavy wear" },
+      { val: 2, label: "Fair but noticeable flaws" },
+      { val: 3, label: "Gently used, minor signs" },
+      { val: 4, label: "Like new or new with tags" }
+    ]
+  },
+  {
+    key: "priceGutFeel", name: "Buy Price vs. Gut Feel",
+    hint: "Does the asking price feel like a deal?",
+    options: [
+      { val: 1, label: "Feels overpriced" },
+      { val: 2, label: "Borderline" },
+      { val: 3, label: "Seems reasonable" },
+      { val: 4, label: "Clear deal" }
+    ]
+  },
+  {
+    key: "demand", name: "Demand Signal",
+    hint: "How confident are you that this category moves?",
+    options: [
+      { val: 1, label: "No idea if this sells" },
+      { val: 2, label: "Seen it around but unsure" },
+      { val: 3, label: "Pretty sure it moves" },
+      { val: 4, label: "Know for a fact it sells well" }
+    ]
+  },
+  {
+    key: "shipping", name: "Ease of Shipping",
+    hint: "How easy will this be to pack and ship?",
+    options: [
+      { val: 1, label: "Fragile, heavy, or awkward" },
+      { val: 2, label: "Manageable" },
+      { val: 3, label: "Standard apparel box" },
+      { val: 4, label: "Ships in a poly mailer / light and easy" }
+    ]
+  }
+];
+
+let currentScores = { brand: null, condition: null, priceGutFeel: null, demand: null, shipping: null };
+let editingId = null;
+
+function getChecks() {
+  try { return JSON.parse(localStorage.getItem(KEYS.checks)) || []; } catch { return []; }
+}
+function saveChecks(arr) {
+  try { localStorage.setItem(KEYS.checks, JSON.stringify(arr)); } catch {}
+}
+function getDraft() {
+  try { return JSON.parse(localStorage.getItem(KEYS.draft)) || null; } catch { return null; }
+}
+function uid() {
+  try { return crypto.randomUUID(); } catch { return Date.now() + "-" + Math.random().toString(36).slice(2); }
+}
+
+function calcVerdict(total) {
+  if (total <= 9) return { verdict: "Leave it", verdictType: "leave",
+    explanation: "This item has too many weak signals right now. Unless you have a specific reason to believe it's valuable, leave it behind and save your budget for a stronger find.",
+    next: "Pass on this one. Keep scanning for better picks."
+  };
+  if (total <= 14) return { verdict: "Maybe", verdictType: "maybe",
+    explanation: "This item has some promise, but not enough confidence to buy without more research. Look it up, compare sold listings, and run the numbers before deciding.",
+    next: "Pull up eBay sold listings before committing. Check 3–5 comps."
+  };
+  return { verdict: "Strong Buy Signal", verdictType: "buy",
+    explanation: "This item has several strong resale signals. Don't skip the math — check sold comps before buying, but this is worth a closer look.",
+    next: "Verify the numbers. If the profit margin holds up, grab it."
+  };
+}
+
+function buildCriteria() {
+  const container = document.getElementById("criteriaContainer");
+  container.innerHTML = "";
+  CRITERIA.forEach(c => {
+    const card = document.createElement("div");
+    card.className = "criterion";
+    card.innerHTML = `
+      <div class="criterion-name">${c.name}</div>
+      <div class="criterion-hint">${c.hint}</div>
+      <div class="score-options">
+        ${c.options.map(o => `
+          <button class="score-btn" id="btn-${c.key}-${o.val}" onclick="selectScore('${c.key}', ${o.val})">
+            <span class="score-num">${o.val}</span>
+            <span class="score-label">${o.label}</span>
+          </button>
+        `).join("")}
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function selectScore(key, val) {
+  currentScores[key] = val;
+  CRITERIA.find(c => c.key === key).options.forEach(o => {
+    const btn = document.getElementById(`btn-${key}-${o.val}`);
+    if (btn) btn.classList.toggle("selected", o.val === val);
+  });
+  saveDraft();
+  updateVerdict();
+}
+
+function updateVerdict() {
+  const scores = Object.values(currentScores);
+  const filled = scores.filter(s => s !== null).length;
+  const keys = ["brand", "condition", "priceGutFeel", "demand", "shipping"];
+  keys.forEach((k, i) => {
+    const dot = document.getElementById(`dot${i}`);
+    if (dot) dot.classList.toggle("filled", currentScores[k] !== null);
+  });
+
+  const verdictCard = document.getElementById("verdictCard");
+  const scoreEl = document.getElementById("verdictScore");
+  const badgeEl = document.getElementById("verdictBadge");
+  const explEl = document.getElementById("verdictExplanation");
+  const nextWrap = document.getElementById("verdictNextWrap");
+  const nextEl = document.getElementById("verdictNext");
+  const saveBtn = document.getElementById("saveBtn");
+
+  verdictCard.className = "verdict-card";
+  if (filled < 5) {
+    scoreEl.innerHTML = `${filled > 0 ? scores.filter(s => s !== null).reduce((a, b) => a + b, 0) : "—"}<span>/20</span>`;
+    badgeEl.textContent = "Scoring...";
+    badgeEl.className = "verdict-badge";
+    explEl.innerHTML = '<span class="pending-msg">Score all 5 criteria to get your verdict.</span>';
+    nextWrap.style.display = "none";
+    saveBtn.disabled = true;
+    return;
+  }
+
+  const total = scores.reduce((a, b) => a + b, 0);
+  const { verdict, verdictType, explanation, next } = calcVerdict(total);
+  verdictCard.classList.add(verdictType);
+  scoreEl.innerHTML = `${total}<span>/20</span>`;
+  badgeEl.textContent = verdict;
+  badgeEl.className = `verdict-badge ${verdictType}`;
+  explEl.textContent = explanation;
+  nextWrap.style.display = "block";
+  nextEl.textContent = next;
+  saveBtn.disabled = false;
+}
+
+function saveDraft() {
+  const draft = {
+    itemName: document.getElementById("itemName").value,
+    category: document.getElementById("categorySelect").value,
+    storeLocation: document.getElementById("storeLocation").value,
+    buyPrice: document.getElementById("buyPrice").value,
+    notes: document.getElementById("notes").value,
+    scores: { ...currentScores }
+  };
+  try { localStorage.setItem(KEYS.draft, JSON.stringify(draft)); } catch {}
+}
+
+function restoreDraft() {
+  const draft = getDraft();
+  if (!draft) return;
+  document.getElementById("itemName").value = draft.itemName || "";
+  document.getElementById("categorySelect").value = draft.category || "";
+  document.getElementById("storeLocation").value = draft.storeLocation || "";
+  document.getElementById("buyPrice").value = draft.buyPrice || "";
+  document.getElementById("notes").value = draft.notes || "";
+  if (draft.scores) {
+    Object.entries(draft.scores).forEach(([k, v]) => {
+      if (v !== null) selectScore(k, v);
+    });
+  }
+}
+
+function saveCheck() {
+  const scores = { ...currentScores };
+  const filled = Object.values(scores).filter(s => s !== null).length;
+  if (filled < 5) return;
+  const total = Object.values(scores).reduce((a, b) => a + b, 0);
+  const { verdict, verdictType } = calcVerdict(total);
+  const checks = getChecks();
+  const now = new Date().toISOString();
+
+  if (editingId) {
+    const idx = checks.findIndex(c => c.id === editingId);
+    if (idx >= 0) {
+      checks[idx] = {
+        ...checks[idx],
+        updatedAt: now,
+        itemName: document.getElementById("itemName").value || "Untitled item",
+        category: document.getElementById("categorySelect").value || "Uncategorized",
+        storeLocation: document.getElementById("storeLocation").value,
+        buyPrice: document.getElementById("buyPrice").value,
+        notes: document.getElementById("notes").value,
+        scores,
+        totalScore: total,
+        verdict,
+        verdictType
+      };
+    }
+    saveChecks(checks);
+    showToast("Check updated");
+    resetScorecard();
+  } else {
+    const check = {
+      id: uid(),
+      createdAt: now,
+      updatedAt: now,
+      itemName: document.getElementById("itemName").value || "Untitled item",
+      category: document.getElementById("categorySelect").value || "Uncategorized",
+      storeLocation: document.getElementById("storeLocation").value,
+      buyPrice: document.getElementById("buyPrice").value,
+      notes: document.getElementById("notes").value,
+      scores,
+      totalScore: total,
+      verdict,
+      verdictType
+    };
+    checks.push(check);
+    saveChecks(checks);
+    showToast("Check saved");
+    resetScorecard();
+  }
+  updateBadge();
+  renderHistory();
+}
+
+function resetScorecard() {
+  document.getElementById("itemName").value = "";
+  document.getElementById("categorySelect").value = "";
+  document.getElementById("storeLocation").value = "";
+  document.getElementById("buyPrice").value = "";
+  document.getElementById("notes").value = "";
+  currentScores = { brand: null, condition: null, priceGutFeel: null, demand: null, shipping: null };
+  document.querySelectorAll(".score-btn").forEach(b => b.classList.remove("selected"));
+  editingId = null;
+  document.getElementById("editBanner").classList.remove("visible");
+  document.getElementById("saveBtn").textContent = "Save Check";
+  try { localStorage.removeItem(KEYS.draft); } catch {}
+  updateVerdict();
+}
+
+function loadCheckForEdit(id) {
+  const check = getChecks().find(c => c.id === id);
+  if (!check) return;
+  editingId = id;
+  document.getElementById("itemName").value = check.itemName || "";
+  document.getElementById("categorySelect").value = check.category || "";
+  document.getElementById("storeLocation").value = check.storeLocation || "";
+  document.getElementById("buyPrice").value = check.buyPrice || "";
+  document.getElementById("notes").value = check.notes || "";
+  currentScores = { brand: null, condition: null, priceGutFeel: null, demand: null, shipping: null };
+  document.querySelectorAll(".score-btn").forEach(b => b.classList.remove("selected"));
+  if (check.scores) {
+    Object.entries(check.scores).forEach(([k, v]) => {
+      if (v !== null) selectScore(k, v);
+    });
+  }
+  document.getElementById("editBanner").classList.add("visible");
+  document.getElementById("saveBtn").textContent = "Update Check";
+  switchTab("scorecard");
+}
+
+function deleteCheck(id) {
+  const checks = getChecks();
+  const check = checks.find(c => c.id === id);
+  if (!check) return;
+  if (!confirm(`Delete "${check.itemName || "Untitled item"}"?`)) return;
+  saveChecks(checks.filter(c => c.id !== id));
+  updateBadge();
+  renderHistory();
+  showToast("Check deleted");
+}
+
+function renderHistory() {
+  const checks = [...getChecks()].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+  const list = document.getElementById("historyList");
+  if (checks.length === 0) {
+    list.innerHTML = '<div class="empty">No saved checks yet.</div>';
+    return;
+  }
+
+  list.innerHTML = "";
+  checks.forEach(c => {
+    const item = document.createElement("article");
+    item.className = "history-item";
+    item.innerHTML = `
+      <div class="history-top">
+        <div class="history-name">${escapeHtml(c.itemName || "Untitled item")}</div>
+        <span class="verdict-badge ${c.verdictType || ""}">${escapeHtml(c.verdict || "—")}</span>
+      </div>
+      <div class="history-score">Score: ${typeof c.totalScore === "number" ? c.totalScore : "—"} / 20</div>
+      <div class="history-actions">
+        <button class="btn btn-small btn-secondary" onclick="loadCheckForEdit('${c.id}')">Edit</button>
+        <button class="btn btn-small btn-danger" onclick="deleteCheck('${c.id}')">Delete</button>
+      </div>
+    `;
+    list.appendChild(item);
+  });
+}
+
+function exportData() {
+  const data = {
+    appVersion: "1.0",
+    exportedAt: new Date().toISOString(),
+    savedChecks: getChecks()
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `flipcheck-gut-score-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  showToast("Export complete");
+}
+
+function handleImport(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (!data.savedChecks || !Array.isArray(data.savedChecks)) throw new Error("Invalid format");
+      if (!confirm(`Import ${data.savedChecks.length} checks? This will replace current checks.`)) {
+        e.target.value = "";
+        return;
+      }
+      saveChecks(data.savedChecks);
+      updateBadge();
+      renderHistory();
+      resetScorecard();
+      showToast("Import complete");
+    } catch {
+      showToast("Invalid JSON file");
+    }
+    e.target.value = "";
+  };
+  reader.readAsText(file);
+}
+
+function clearAllData() {
+  if (!confirm("Clear all saved checks and draft data?")) return;
+  try {
+    localStorage.removeItem(KEYS.checks);
+    localStorage.removeItem(KEYS.draft);
+  } catch {}
+  resetScorecard();
+  renderHistory();
+  updateBadge();
+  showToast("All data cleared");
+}
+
+function switchTab(name) {
+  document.querySelectorAll(".tab-content").forEach(t => t.classList.remove("active"));
+  document.getElementById(`tab-${name}`)?.classList.add("active");
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll(`.tab-btn[data-tab="${name}"]`).forEach(b => b.classList.add("active"));
+  if (name === "history") renderHistory();
+}
+
+function updateBadge() {
+  const n = getChecks().length;
+  document.getElementById("headerBadge").textContent = `${n} saved`;
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("visible");
+  setTimeout(() => t.classList.remove("visible"), 2000);
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  buildCriteria();
+  restoreDraft();
+  updateVerdict();
+  updateBadge();
+  renderHistory();
+});
+</script>
+</body>
+</html>
